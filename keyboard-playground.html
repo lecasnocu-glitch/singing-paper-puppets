@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>风箱合唱团</title>
+<style>
+:root{color-scheme:dark;--ink:#f5eedf;--muted:#b7c0bb;--line:#3b4941;--green:#c7eca1;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#171e1b;color:var(--ink)}
+main{max-width:1080px;margin:auto;padding:clamp(22px,5vw,60px) clamp(14px,5vw,62px)}
+header{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:25px}
+h1{font-size:clamp(34px,6vw,65px);margin:0;font-weight:850;letter-spacing:-.07em;line-height:1.15}
+p{margin:10px 0 0;color:var(--muted);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+#readout{font-variant-numeric:tabular-nums;color:var(--green);text-align:right;font-size:14px;white-space:nowrap}
+.stage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.part{position:relative;min-width:0;min-height:230px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 28%,#323d34,#202823 75%);display:grid;place-items:center;padding:17px 8px;overflow:hidden;touch-action:none;user-select:none}
+.part[aria-pressed="true"]{border-color:var(--green);background:radial-gradient(ellipse at 50% 40%,#40513f,#232e27 78%)}
+.part kbd{position:absolute;top:10px;left:10px;color:var(--green);background:#161f1a;border-radius:5px;padding:2px 6px;font:600 12px ui-monospace,monospace}
+.part strong{align-self:end;font-size:14px;font-weight:650}
+.face{position:relative;display:block;width:min(73%,116px);aspect-ratio:1;align-self:end;background:var(--color);border:2px solid #20251b;border-radius:var(--shape);box-shadow:inset -10px -12px 0 #231b2330,0 8px 0 #141b17;transform:rotate(var(--tilt));transition:transform .12s ease}
+.part[data-singing] .face{transform:translateY(-7px) rotate(0deg)}
+.face::before{content:"";position:absolute;inset:11%;background:repeating-linear-gradient(114deg,transparent 0 4px,#fff4 5px,transparent 6px 8px);opacity:.35;border-radius:inherit}
+.eyes{position:absolute;inset:32% 23% auto;display:flex;justify-content:space-between}
+.eyes::before,.eyes::after{content:"";width:13%;aspect-ratio:1;border-radius:50%;background:#211f29}
+.mouth{position:absolute;display:block;background:#2a2427;left:50%;top:61%;width:22%;height:7%;border-radius:48%;transform:translateX(-50%);transition:width .09s,height .09s}
+.part[data-singing] .mouth{width:calc(13% + var(--vowel)*24%);height:calc(16% + var(--vowel)*11%);box-shadow:inset 0 -5px #b95855}
+.instrument{margin-top:24px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#202823}
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.note{padding:12px 0;border-radius:7px;border:1px solid #4d594d;border-bottom-width:4px;background:#303a32;font-weight:760;font-size:clamp(15px,3vw,24px);touch-action:none;user-select:none}
+.note small{display:block;font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.06em;margin-top:3px}
+.note[data-playing]{background:var(--green);color:#172117;border-color:#80a55f}.note[data-playing] small{color:inherit}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.control{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.control output{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{min-width:0;width:100%;accent-color:var(--green)}
+@media(max-width:620px){header{align-items:start}.part{min-height:138px}.stage{gap:5px}.part kbd{left:5px;top:5px}.part strong{font-size:11px}.controls{grid-template-columns:1fr;gap:10px}.instrument{padding:11px}.keys{gap:4px}#readout{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.face,.mouth{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>风箱合唱团</h1><p>按住数字唱音，松手收音。也可以直接在角色上拖动。</p></div>
+  <output id="readout">低音 · 待演奏</output>
+</header>
+<section class="stage" aria-label="四个声部">
+  <button type="button" class="part" data-part="0" aria-pressed="true" style="--color:#e4ae72;--shape:25% 30% 40% 37%;--tilt:-9deg"><kbd>Q</kbd><span class="face" aria-hidden="true"><i class="eyes"></i><i class="mouth"></i></span><strong>低音</strong></button>
+  <button type="button" class="part" data-part="1" aria-pressed="false" style="--color:#acd586;--shape:50% 44% 27% 33%;--tilt:7deg"><kbd>W</kbd><span class="face" aria-hidden="true"><i class="eyes"></i><i class="mouth"></i></span><strong>次中音</strong></button>
+  <button type="button" class="part" data-part="2" aria-pressed="false" style="--color:#a4c6dd;--shape:36% 58% 35% 50%;--tilt:-7deg"><kbd>E</kbd><span class="face" aria-hidden="true"><i class="eyes"></i><i class="mouth"></i></span><strong>中音</strong></button>
+  <button type="button" class="part" data-part="3" aria-pressed="false" style="--color:#e2a9bb;--shape:47% 35% 49% 24%;--tilt:9deg"><kbd>R</kbd><span class="face" aria-hidden="true"><i class="eyes"></i><i class="mouth"></i></span><strong>高音</strong></button>
+</section>
+<section class="instrument" aria-label="音阶与表情控制">
+  <div class="keys" aria-label="C 大调音阶">
+    <button type="button" class="note" data-note="1">1<small>DO</small></button>
+    <button type="button" class="note" data-note="2">2<small>RE</small></button>
+    <button type="button" class="note" data-note="3">3<small>MI</small></button>
+    <button type="button" class="note" data-note="4">4<small>FA</small></button>
+    <button type="button" class="note" data-note="5">5<small>SOL</small></button>
+    <button type="button" class="note" data-note="6">6<small>LA</small></button>
+    <button type="button" class="note" data-note="7">7<small>TI</small></button>
+  </div>
+  <div class="controls">
+    <label class="control"><span>← → 乌 / 阿</span><input id="vowel" type="range" min="0" max="100" value="35" aria-label="乌到阿"><output id="vowelValue">35%</output></label>
+    <label class="control"><span>↓ ↑ 音量</span><input id="volume" type="range" min="0" max="100" value="65" aria-label="音量"><output id="volumeValue">65%</output></label>
+  </div>
+</section>
+</main>
+<script>
+"use strict";
+
+const stage = [...document.querySelectorAll(".part")];
+const noteKeys = [...document.querySelectorAll(".note")];
+const readout = document.querySelector("#readout");
+const sliders = {
+  vowel: document.querySelector("#vowel"),
+  volume: document.querySelector("#volume")
+};
+const parts = [
+  { name: "低音", root: 48, tract: 0.85, brightness: 0.8 },
+  { name: "次中音", root: 48, tract: 0.97, brightness: 1.0 },
+  { name: "中音", root: 60, tract: 1.07, brightness: 0.9 },
+  { name: "高音", root: 60, tract: 1.18, brightness: 1.1 }
+];
+const scale = [0, 2, 4, 5, 7, 9, 11];
+const directions = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const heldNotes = new Map();
+const heldArrows = new Set();
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const mix = (from, to, amount) => from + (to - from) * amount;
+let partIndex = 0;
+let audio;
+let activeNote;
+let arrowFrame = 0;
+let lastFrame = 0;
+
+function unlockAudio() {
+  if (!audio) {
+    const context = new AudioContext();
+    const oscillator = context.createOscillator();
+    const harmonics = Float32Array.from({ length: 25 }, (_, index) => index ? 1 / index ** 1.1 : 0);
+    oscillator.setPeriodicWave(context.createPeriodicWave(new Float32Array(harmonics.length), harmonics));
+    const envelope = context.createGain();
+    const master = context.createGain();
+    envelope.gain.value = 0;
+    master.gain.value = 0;
+    const filters = [3.5, 5, 8].map((q, index) => {
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = q;
+      const level = context.createGain();
+      level.gain.value = [0.85, 0.52, 0.14][index];
+      oscillator.connect(filter).connect(level).connect(envelope);
+      return filter;
+    });
+    const body = context.createBiquadFilter();
+    body.frequency.value = 850;
+    const bodyLevel = context.createGain();
+    bodyLevel.gain.value = 0.25;
+    oscillator.connect(body).connect(bodyLevel).connect(envelope);
+    envelope.connect(master).connect(context.destination);
+    oscillator.start();
+    audio = { context, oscillator, filters, body, envelope, master };
+  }
+  if (audio.context.state !== "running") {
+    audio.context.resume().catch(() => { readout.value = "请点击音键以开启声音"; });
+  }
+}
+
+function refresh() {
+  const note = [...heldNotes.values()].at(-1);
+  const part = parts[partIndex];
+  const vowel = Number(sliders.vowel.value) / 100;
+  const volume = Number(sliders.volume.value) / 100;
+  for (const [key, slider] of Object.entries(sliders)) {
+    document.querySelector("#" + key + "Value").value = slider.value + "%";
+  }
+  stage.forEach((button, index) => {
+    button.setAttribute("aria-pressed", index === partIndex);
+    button.toggleAttribute("data-singing", index === partIndex && Boolean(note));
+    button.style.setProperty("--vowel", vowel);
+  });
+  noteKeys.forEach((button, index) => button.toggleAttribute("data-playing", index + 1 === note));
+  readout.value = part.name + (note ? " · " + note : " · 待演奏");
+
+  if (audio) {
+    const now = audio.context.currentTime;
+    const approach = (param, target, time) => param.setTargetAtTime(target, now, time);
+    if (note) {
+      const midi = part.root + scale[note - 1];
+      const frequency = 440 * 2 ** ((midi - 69) / 12);
+      approach(audio.oscillator.frequency, frequency, activeNote ? 0.009 : 0.002);
+    }
+    const formants = [mix(300, 830, vowel), mix(780, 1450, vowel), mix(2300, 2900, vowel)];
+    audio.filters.forEach((filter, index) => approach(filter.frequency, formants[index] * part.tract, 0.025));
+    approach(audio.body.frequency, mix(500, 1150, vowel) * part.brightness, 0.025);
+    approach(audio.master.gain, volume * 0.72, 0.015);
+    if (Boolean(note) !== Boolean(activeNote)) {
+      approach(audio.envelope.gain, note ? 1 : 0, note ? 0.013 : 0.025);
+    }
+  }
+  activeNote = note;
+}
+
+function pressNote(key, note) {
+  unlockAudio();
+  heldNotes.delete(key);
+  heldNotes.set(key, note);
+  refresh();
+}
+
+function releaseNote(key) {
+  if (heldNotes.delete(key)) refresh();
+}
+
+function stepArrows(amount) {
+  const change = (control, up, down) => {
+    const delta = Number(heldArrows.has(up)) - Number(heldArrows.has(down));
+    if (delta) sliders[control].value = clamp(Number(sliders[control].value) + delta * amount, 0, 100);
+  };
+  change("vowel", "ArrowRight", "ArrowLeft");
+  change("volume", "ArrowUp", "ArrowDown");
+  refresh();
+}
+
+function animateArrows(now) {
+  if (!heldArrows.size) {
+    arrowFrame = 0;
+    return;
+  }
+  const elapsed = now - lastFrame;
+  if (elapsed >= 24) {
+    stepArrows(Math.max(1, Math.round(Math.min(elapsed, 45) * 0.055)));
+    lastFrame = now;
+  }
+  arrowFrame = requestAnimationFrame(animateArrows);
+}
+
+window.addEventListener("keydown", event => {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (directions.has(event.key) && event.target.matches("input")) return;
+  const key = event.key.toLowerCase();
+  const index = key.length === 1 ? "qwer".indexOf(key) : -1;
+  if (!/^[1-7]$/.test(key) && index < 0 && !directions.has(event.key)) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (index >= 0) {
+    partIndex = index;
+    refresh();
+  } else if (directions.has(event.key)) {
+    heldArrows.add(event.key);
+    stepArrows(3);
+    if (!arrowFrame) {
+      lastFrame = performance.now();
+      arrowFrame = requestAnimationFrame(animateArrows);
+    }
+  } else {
+    pressNote(event.code, Number(key));
+  }
+});
+
+window.addEventListener("keyup", event => {
+  heldArrows.delete(event.key);
+  releaseNote(event.code);
+});
+
+function stopPlaying() {
+  heldNotes.clear();
+  heldArrows.clear();
+  refresh();
+}
+
+window.addEventListener("blur", stopPlaying);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopPlaying();
+});
+
+function bindPointer(button, move) {
+  const pointerKey = event => "pointer-" + event.pointerId;
+  button.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    move(event, pointerKey(event));
+  });
+  button.addEventListener("pointermove", event => {
+    if (heldNotes.has(pointerKey(event))) move(event, pointerKey(event));
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    button.addEventListener(type, event => releaseNote(pointerKey(event)));
+  }
+}
+
+stage.forEach((button, index) => {
+  bindPointer(button, (event, key) => {
+    const rect = button.getBoundingClientRect();
+    const x = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    const y = clamp((rect.bottom - event.clientY) / rect.height, 0, 1);
+    partIndex = index;
+    sliders.vowel.value = Math.round(x * 100);
+    pressNote(key, 1 + Math.min(6, Math.floor(y * 7)));
+  });
+  button.addEventListener("click", () => {
+    partIndex = index;
+    refresh();
+  });
+});
+noteKeys.forEach(button => {
+  const note = Number(button.dataset.note);
+  bindPointer(button, (event, key) => pressNote(key, note));
+  button.addEventListener("click", event => {
+    if (event.detail !== 0) return;
+    const key = "accessible-" + note;
+    pressNote(key, note);
+    setTimeout(() => releaseNote(key), 220);
+  });
+});
+Object.values(sliders).forEach(slider => slider.addEventListener("input", refresh));
+</script>
+</body>
+</html>
