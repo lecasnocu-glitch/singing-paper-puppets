@@ -19,6 +19,8 @@
     background:#f3e6cc;color:#6b5238;box-shadow:2px 3px 0 rgba(30,15,10,.35);touch-action:manipulation}
   .bar button.on{background:#fffaf0;color:#cf513b;font-weight:600;transform:translateY(-3px)}
   #styles{right:2.5vw} #leftbar{left:2.5vw}
+  /* 窄屏：两排按钮上下错开，避免互相遮挡 */
+  @media (max-width:820px){ .bar{left:12px!important;right:12px!important;justify-content:center;gap:6px} #styles{bottom:calc(10px + env(safe-area-inset-bottom,0px))} #leftbar{bottom:calc(56px + env(safe-area-inset-bottom,0px))} .bar button{padding:.5em .7em;white-space:nowrap} }
   #now{position:fixed;left:50%;top:9vh;transform:translateX(-50%);padding:.35em .9em;font-size:clamp(12px,1.6vw,15px);display:none;align-items:center;gap:.7em}
   #now button{font:inherit;border:0;background:#cf513b;color:#fff;border-radius:3px;padding:.15em .6em;cursor:pointer}
   #lib{position:fixed;inset:0;background:rgba(20,10,10,.45);display:none;align-items:center;justify-content:center;z-index:5}

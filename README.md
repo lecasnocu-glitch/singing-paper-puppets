@@ -4,9 +4,11 @@
 
 ![八个剧场之一：红丝绒大剧院](docs/screenshots/velvet.jpg)
 
+**在线试玩**：https://lecasnocu-glitch.github.io/singing-paper-puppets/
+
 ## 怎么玩
 
-用浏览器打开 `index.html`（需要联网加载 three.js），先点一下小人开声。
+打开上面的链接，或下载 `index.html` 用浏览器打开（需要联网加载 three.js），先点一下小人开声。
 
 | 动作 | 效果 |
 |---|---|
