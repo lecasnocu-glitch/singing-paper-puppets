@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>代码生成视频</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>body{margin:0;background:#140709;color:#fff6e4;font:14px sans-serif}canvas{width:100%;display:block}p{padding:8px 12px;margin:0}</style>
+<canvas id="c" width="1920" height="1080"></canvas><p id="s">准备中</p>
+<script type="module">
+import { draw, loadFonts, W, H } from './scenes.js';
+import { renderMusic, DUR, SR } from './music.js';
+const c = document.getElementById('c'), ctx = c.getContext('2d'), say = x => document.getElementById('s').textContent = x;
+const save = async (n, b) => (await fetch('/save?name=' + n, { method: 'POST', body: b })).text();
+const V = window.__v = { state: 'idle' };
+V.font = await loadFonts(); draw(ctx, 8.6); V.state = 'ready'; say('就绪');
+window.__sheet = async (ts, name) => { const s = document.createElement('canvas'); s.width = 1600; s.height = Math.ceil(ts.length / 4) * 230; const x = s.getContext('2d'); ts.forEach((t, i) => { draw(ctx, t); x.drawImage(c, (i % 4) * 400, Math.floor(i / 4) * 230, 396, 223); x.fillStyle = '#fff'; x.font = '16px sans-serif'; x.fillText(t + 's', (i % 4) * 400 + 6, Math.floor(i / 4) * 230 + 18); }); return save(name, await new Promise(r => s.toBlob(r, 'image/png'))); };
+// ---- MP4 封装 ----
+const U8 = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const u32 = v => new Uint8Array([v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255]), u16 = v => new Uint8Array([v >>> 8 & 255, v & 255]), str = s => Uint8Array.from(s, q => q.charCodeAt(0)), z = n => new Uint8Array(n);
+const box = (t, ...p) => { const d = U8(...p); return U8(u32(d.length + 8), str(t), d); }, full = (t, v, f, ...p) => box(t, new Uint8Array([v, f >> 16 & 255, f >> 8 & 255, f & 255]), ...p), arr = (a, f = u32) => U8(...a.map(f));
+const MX = U8(u32(65536), z(12), u32(65536), z(12), u32(1073741824));
+function mux(vs, as, avcC, asc, ascDelay) {
+  const T = [{ id: 1, vid: 1, ts: 60000, sm: vs, dd: 1000 }, { id: 2, ts: SR, sm: as, dd: 1024 }], order = [];
+  for (const k of T) { k.ch = []; let a = 0, cur = null; for (const s of k.sm) { const q = Math.floor(a / k.ts * 2); if (!cur || cur.q !== q) { cur = { k, q, it: [] }; order.push(cur); } cur.it.push(s); a += k.dd; } k.dur = k.sm.length * k.dd; }
+  order.sort((a, b) => a.q - b.q); let rel = 0; for (const o of order) { o.k.ch.push({ o: rel, n: o.it.length }); for (const s of o.it) rel += s.data.length; }
+  const desc = U8(new Uint8Array([3, 0x80 | 0, 0x80, 0x80, 23 + asc.length]), u16(0), z(1), new Uint8Array([4, 0x80, 0x80, 0x80, 15 + asc.length - 0]), new Uint8Array([0x40, 0x15, 0, 0, 0]), u32(192000), u32(192000), new Uint8Array([5, 0x80, 0x80, 0x80, asc.length]), asc, new Uint8Array([6, 0x80, 0x80, 0x80, 1, 2]));
+  desc[1] = 0x80; desc[4] = 3 + 5 + 13 + 5 + asc.length + 6; desc[12] = 13 + 5 + asc.length;
+  const vsd = box('avc1', z(6), u16(1), z(16), u16(W), u16(H), u32(0x480000), u32(0x480000), z(4), u16(1), z(32), u16(24), u16(65535), box('avcC', avcC), box('colr', str('nclx'), u16(1), u16(1), u16(1), z(1))), asd = box('mp4a', z(6), u16(1), z(8), u16(2), u16(16), z(4), u32(SR * 65536), full('esds', 0, 0, desc));
+  const trak = (k, base) => { const sc = []; k.ch.forEach((c, i) => { const l = sc.at(-1); if (!l || l[1] !== c.n) sc.push([i + 1, c.n]); }); const st = box('stbl', full('stsd', 0, 0, u32(1), k.vid ? vsd : asd), full('stts', 0, 0, u32(1), u32(k.sm.length), u32(k.dd)), k.vid ? full('stss', 0, 0, u32(k.sm.filter(s => s.key).length), arr(k.sm.map((s, i) => s.key ? i + 1 : 0).filter(Boolean))) : z(0), full('stsc', 0, 0, u32(sc.length), U8(...sc.map(s => U8(u32(s[0]), u32(s[1]), u32(1))))), full('stsz', 0, 0, u32(0), arr([k.sm.length, ...k.sm.map(s => s.data.length)])), full('stco', 0, 0, u32(k.ch.length), arr(k.ch.map(c => c.o + base)))); const ms = DUR * 1000;
+    return box('trak', full('tkhd', 0, 3, z(8), u32(k.id), z(4), u32(ms), z(8), u16(0), u16(0), u16(k.vid ? 0 : 256), u16(0), MX, u32(k.vid ? W * 65536 : 0), u32(k.vid ? H * 65536 : 0)), k.vid ? z(0) : box('edts', full('elst', 0, 0, u32(1), u32(ms), u32(ascDelay), u32(65536))), box('mdia', full('mdhd', 0, 0, z(8), u32(k.ts), u32(k.dur), u16(0x55c4), u16(0)), full('hdlr', 0, 0, z(4), str(k.vid ? 'vide' : 'soun'), z(12), str('h\0')), box('minf', k.vid ? full('vmhd', 0, 1, z(8)) : full('smhd', 0, 0, z(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), st))); };
+  const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41')), moov = b => box('moov', full('mvhd', 0, 0, z(8), u32(1000), u32(DUR * 1000), u32(65536), u16(256), z(10), MX, z(24), u32(3)), ...T.map(k => trak(k, b))), m0 = moov(0);
+  return new Blob([ftyp, moov(ftyp.length + m0.length + 8), u32(rel + 8), str('mdat'), ...order.flatMap(o => o.it.map(s => s.data))], { type: 'video/mp4' });
+}
+window.__audio = async () => { const b = await renderMusic(), d = b.getChannelData(0), lv = []; let pk = 0; for (let s = 0; s < DUR; s++) { let q = 0; for (let i = s * SR; i < (s + 1) * SR; i++) { q += d[i] * d[i]; pk = Math.max(pk, Math.abs(d[i])); } lv.push(+Math.sqrt(q / SR).toFixed(3)); } V.lv = lv; V.pk = pk; return { pk, lv }; };
+window.__render = async name => {
+  try {
+    V.state = 'music'; V.err = null; say('合成音乐'); const au = await renderMusic(), vs = [], as = []; let avcC, asc; const copy = k => { const d = new Uint8Array(k.byteLength); k.copyTo(d); return d; };
+    const fail = e => { V.err = String(e); };
+    const ae = new AudioEncoder({ output: (k, m) => { if (m?.decoderConfig?.description) asc = new Uint8Array(m.decoderConfig.description.slice ? m.decoderConfig.description.slice(0) : m.decoderConfig.description); as.push({ data: copy(k), t: k.timestamp }); }, error: fail }); ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 });
+    for (let i = 0; i < au.length; i += 4800) { const n = Math.min(4800, au.length - i), f = new Float32Array(n * 2); f.set(au.getChannelData(0).subarray(i, i + n)); f.set(au.getChannelData(1).subarray(i, i + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: i / SR * 1e6, data: f }); ae.encode(ad); ad.close(); } await ae.flush(); V.t0 = as[0].t;
+    V.state = 'video'; const ve = new VideoEncoder({ output: (k, m) => { if (m?.decoderConfig?.description) avcC = new Uint8Array(m.decoderConfig.description.slice ? m.decoderConfig.description.slice(0) : m.decoderConfig.description); vs.push({ data: copy(k), key: k.type === 'key', t: k.timestamp }); }, error: fail }); ve.configure({ codec: 'avc1.64002A', width: W, height: H, bitrate: 10e6, framerate: 60, latencyMode: 'quality', avc: { format: 'avc' } });
+    const N = DUR * 60; for (let i = 0; i < N && !V.err; i++) { draw(ctx, i / 60); const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / 60), duration: 16667 }); ve.encode(f, { keyFrame: i % 120 === 0 }); f.close(); while (ve.encodeQueueSize > 4) await new Promise(r => { ve.ondequeue = r; setTimeout(r, 50); }); V.p = i; if (i % 60 === 0) say(`渲染 ${i}/${N}`); } await ve.flush();
+    V.mono = vs.every((s, i) => !i || s.t > vs[i - 1].t); V.n = [vs.length, as.length]; V.asc = [...asc]; V.saved = await save(name, mux(vs, as, avcC, asc, 0)); V.state = 'done'; say('完成');
+  } catch (e) { V.state = 'error'; V.err = String(e.stack || e); }
+};
+</script></html>
